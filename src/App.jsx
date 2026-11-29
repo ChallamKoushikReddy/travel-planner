@@ -1,11 +1,14 @@
 import { useState,useEffect} from "react";
 import "./App.css";
-function DayCard({title,date,activity}){
+function DayCard({title,date,activity,completed,onToggle,}){
   return(
     <article className="day-card">
       <h3>{title}</h3>
       <p>{date}</p>
       <p>{activity}</p>
+      <button type="button" onClick={()=>onToggle(title)}>
+        {completed?"Completed":"Mark as Completed"}
+      </button>
     </article>
   );
 }
@@ -113,6 +116,7 @@ function App() {
     const selectedDays = itineraryDays.slice(0,tripLength).map((day,index) => ({
       ...day,
       date:formatDayDate(startDate,index),
+      compleeted:false,
     }));
     setShowSavedTrips(false);
     setTrip({
@@ -148,6 +152,37 @@ function App() {
 function handleShowSavedTrips(){
   handleClearTrip();
   setShowSavedTrips(true);
+}
+function handleDeleteTrip(id){
+  setSavedTrips((currentTrips)=>
+    currentTrips.filter((savedTrip)=>savedTrip.id!=id)
+  );
+}
+
+function handleViewSavedTrip(savedTrip){
+  setTrip(savedTrip);
+  setShowSavedTrips(false);
+}
+
+function handleToggleDay(dayTitle){
+  if(!trip){
+    return;
+  }
+  const updatedTrip = {
+    ...trip,
+    days:trip.days.map((day)=>
+      day.title == dayTitle
+        ?{...day,completed:!day.completed}
+        :day
+    ),
+  };
+  setTrip(updatedTrip);
+  if(updatedTrip.id){
+    setSavedTrips((currentTrips)=>
+      currentTrips.map((savedTrip)=>
+      savedTrip.id===updatedTrip.id?updatedTrip:savedTrip)
+      );
+  }
 }
 
   return (
@@ -228,7 +263,9 @@ function handleShowSavedTrips(){
               <DayCard key={day.title}
                        title={day.title}
                        date={day.date}
-                       activity={day.activity}></DayCard>
+                       activity={day.activity}
+                       completed={day.completed}
+                       onToggle={handleToggleDay}></DayCard>
             ))}
             <button type="button" className="clear-button" onClick={handleClearTrip}>Plan another Trip</button>
             <button type="button" className="save-button" onClick={handleSaveTrip}> Add to WishList</button>
@@ -244,6 +281,19 @@ function handleShowSavedTrips(){
                   {formatDate(savedTrip.startDate)} to{" "}
                   {formatDate(savedTrip.endDate)}
                 </p>
+
+                <button
+                  type="button"
+                  className="view-button"
+                  onClick={()=>handleViewSavedTrip(savedTrip)}>
+                    View Iternary
+                  </button>
+
+                <button
+                  type="button"
+                  className="delete-button"
+                  onClick={()=>handleDeleteTrip(savedTrip.id)}
+                  >Delete Trip</button>
               </article>
             ))}
           </section>
