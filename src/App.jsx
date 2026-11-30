@@ -88,10 +88,7 @@ function App() {
       return;
     }
     const tripLength = getTripLength(startDate,endDate);
-    if(tripLength >3){
-      setError("Present working model is for 3 days");
-      return;
-    }
+    
 
     setError("");
 
@@ -99,25 +96,36 @@ function App() {
       .split(",")
       .map((interest) => interest.trim())
       .filter((interest) => interest !== "");
-    const itineraryDays=[
-      {
-        title:"Day 1",
-        activity:`Explore the heart of ${destination} and try a local restaurant`,
-      },
-      {
-        title:"Day 2",
-        activity:`Spend time enjoying ${interestList[0]||"popular local experiences"}.`,
-      },
-      {
-        title:"Day 3",
-        activity:`Visiting a landmark and enjoy relaxed final evening.`,
-      },
-    ];
-    const selectedDays = itineraryDays.slice(0,tripLength).map((day,index) => ({
-      ...day,
-      date:formatDayDate(startDate,index),
-      compleeted:false,
-    }));
+    const selectedDays = Array.from(
+      {length:tripLength},
+      (_,index)=>{
+        const dayNumber = index+1;
+
+        const focus = 
+          interestList.length>0
+            ?interestList[index%interestList.length]
+            :"local experiences";
+        let activity;
+
+        if(index===0){
+          activity = `Explore the heart of ${destination} and try a local restaurant.`;
+
+        }
+        else if(index===tripLength-1){
+          activity = `Visit a Landmark,buy speacial things related to that place,and relax final evening.`;
+
+        }else{
+          activity=`Spend the day enjoying ${focus} in the ${destination}.`;
+        }
+        return{
+          title:`Day ${dayNumber}`,
+          date:formatDayDate(startDate,index),
+          activity:activity,
+          completed:false,
+
+        };
+      }
+    );
     setShowSavedTrips(false);
     setTrip({
       destination: destination,
@@ -147,6 +155,7 @@ function App() {
     ...currentTrips,
     tripToSave,
   ]);
+  handleClearTrip();
   setShowSavedTrips(false);
 }
 function handleShowSavedTrips(){
@@ -184,6 +193,15 @@ function handleToggleDay(dayTitle){
       );
   }
 }
+const completedDays = trip
+  ? trip.days.filter((day) => day.completed).length
+  : 0;
+
+const totalDays = trip ? trip.days.length : 0;
+
+const progressPercentage = totalDays
+  ? (completedDays / totalDays) * 100
+  : 0;
 
   return (
     <main className="page">
@@ -267,6 +285,22 @@ function handleToggleDay(dayTitle){
                        completed={day.completed}
                        onToggle={handleToggleDay}></DayCard>
             ))}
+            <p>
+              Progress:{completedDays} of {totalDays} days completed
+            </p>
+            <div
+              className="progress-track"
+              role="progressbar"
+              aria-valuenow={completedDays}
+              aria-valuemin="0"
+              aria-valuemax={totalDays}
+              >
+                <div
+                className="progress-fill"
+                style={{width:`${progressPercentage}%`}}  >
+                
+                </div>
+              </div>
             <button type="button" className="clear-button" onClick={handleClearTrip}>Plan another Trip</button>
             <button type="button" className="save-button" onClick={handleSaveTrip}> Add to WishList</button>
           </section>
