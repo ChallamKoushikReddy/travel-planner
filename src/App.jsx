@@ -337,4 +337,4 @@ const progressPercentage = totalDays
   );
 }
 
-export default App;
+export default App
