@@ -1,11 +1,50 @@
 import { useState,useEffect} from "react";
 import "./App.css";
-function DayCard({title,date,activity,completed,onToggle,}){
+function DayCard({title,date,activity,completed,onToggle,onUpdateActivity}){
+  const [isEditing,setIsEditing]=useState(false);
+  const [draftActivity,setDraftActivity]=useState("");
+
+  function handleStartEditing(){
+    setDraftActivity(activity);
+    setIsEditing(true);
+  }
+  function handleSaveActivity(){
+    if(!draftActivity.trim()){
+      return;
+    }
+    onUpdateActivity(title,draftActivity.trim());
+    setIsEditing(false);
+  }
   return(
     <article className="day-card">
       <h3>{title}</h3>
       <p>{date}</p>
-      <p>{activity}</p>
+      {isEditing?(
+        <>
+          <input
+            type="text"
+            value={draftActivity}
+            onChange={(event)=>
+              setDraftActivity(event.target.value)
+            }
+            />
+            <button type="button" onClick ={handleSaveActivity}>
+              Save Activity
+            </button>
+
+            <button type="button" onClick={()=>
+            setIsEditing(false)}>
+              Cancel
+            </button>
+            </>
+      ):(
+        <>
+          <p>{activity}</p>
+          <button type="button" onClick={handleStartEditing}>
+            Edit Activity
+          </button>
+        </>
+      )}
       <button type="button" onClick={()=>onToggle(title)}>
         {completed?"Completed":"Mark as Completed"}
       </button>
@@ -193,6 +232,27 @@ function handleToggleDay(dayTitle){
       );
   }
 }
+function handleUpdateActivity(dayTitle,newActivity){
+  if(!trip){
+    return;
+  }
+  const updatedTrip = {
+    ...trip,
+    days:trip.days.map((day)=>
+      day.title === dayTitle?
+        {...day,activity:newActivity}:day
+    ),
+  };
+  setTrip(updatedTrip);
+  if(updatedTrip.id){
+    setSavedTrips((currentTrips)=>
+      currentTrips.map((savedTrip)=>
+        savedTrip.id===updatedTrip.id
+          ?updatedTrip:savedTrip
+      )
+    );
+  }
+}
 const completedDays = trip
   ? trip.days.filter((day) => day.completed).length
   : 0;
@@ -283,7 +343,8 @@ const progressPercentage = totalDays
                        date={day.date}
                        activity={day.activity}
                        completed={day.completed}
-                       onToggle={handleToggleDay}></DayCard>
+                       onToggle={handleToggleDay}
+                       onUpdateActivity={handleUpdateActivity}></DayCard>
             ))}
             <p>
               Progress:{completedDays} of {totalDays} days completed
