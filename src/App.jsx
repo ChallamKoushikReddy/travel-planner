@@ -16,7 +16,7 @@ function DayCard({title,date,activity,completed,onToggle,onUpdateActivity}){
     setIsEditing(false);
   }
   return(
-    <article className="day-card">
+    <article className={`day-card ${completed?"completed":""}`}>
       <h3>{title}</h3>
       <p>{date}</p>
       {isEditing?(
