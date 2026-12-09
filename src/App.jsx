@@ -90,6 +90,7 @@ function App() {
   });
   const [showSavedTrips,setShowSavedTrips]=useState(false);
   const [error,setError]=useState("");
+  const [isLoading,setIsLoading]=useState(false);
   const [startDate,setStartDate]=useState("");
   const [endDate,setEndDate]=useState("");
 
@@ -111,7 +112,7 @@ function App() {
   },[savedTrips]);
 
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
 
     if (!destination.trim()) {
@@ -126,61 +127,55 @@ function App() {
       setError("Your end date must be after your start day");
       return;
     }
-    const tripLength = getTripLength(startDate,endDate);
-    
-
-    setError("");
 
     const interestList = interests
       .split(",")
       .map((interest) => interest.trim())
       .filter((interest) => interest !== "");
-    const selectedDays = Array.from(
-      {length:tripLength},
-      (_,index)=>{
-        const dayNumber = index+1;
-
-        const focus = 
-          interestList.length>0
-            ?interestList[index%interestList.length]
-            :"local experiences";
-        let activity;
-
-        if(index===0){
-          activity = `Explore the heart of ${destination} and try a local restaurant.`;
-
+    setError("");
+    setIsLoading(true);
+    
+    try{
+      const response=await fetch(
+        "http://localhost:5001/api/generate-itinerary",
+        {
+          method:"POST",
+          headers:{
+            "Content-Type":"application/json",
+          },
+          body:JSON.stringify({
+            destination:destination.trim(),
+            interests:interestList,
+            startDate,
+            endDate,
+          }),
         }
-        else if(index===tripLength-1){
-          activity = `Visit a Landmark,buy speacial things related to that place,and relax final evening.`;
 
-        }else{
-          activity=`Spend the day enjoying ${focus} in the ${destination}.`;
-        }
-        return{
-          title:`Day ${dayNumber}`,
-          date:formatDayDate(startDate,index),
-          activity:activity,
-          completed:false,
-
-        };
+      );
+      if(!response.ok){
+        throw new Error("failed to generate itinerary");
       }
-    );
-    setShowSavedTrips(false);
-    setTrip({
-      destination: destination,
-      interests: interestList,
-      startDate:startDate,
-      endDate: endDate,
-      days: selectedDays,
-    });
+      const generatedTrip = await response.json();
+      setTrip(generatedTrip);
+      setShowSavedTrips(false);
+    }catch(error){
+      console.error("error generarting iternary:",error);
+      setError("somethning went wrong please try again");
+    }finally{
+      setIsLoading(false);
+    }
   }
-  function handleClearTrip(){
-    setTrip(null);
-    setDestination("");
-    setInterests("");
-    setStartDate("");
-    setEndDate("");
+  function handleClearTrip() {
+  setTrip(null);
+  setDestination("");
+  setInterests("");
+  setStartDate("");
+  setEndDate("");
+  setError("");
+  setShowSavedTrips(false);
   }
+  
+
   function handleSaveTrip(){
     if(!trip){
       return;
@@ -312,7 +307,7 @@ const progressPercentage = totalDays
               onChange={(event) => setInterests(event.target.value)}
             />
           </label>
-          <button type="submit">Plan my trip</button>
+          <button type="submit" disabled={isLoading}>{isLoading?"Creating your itinerary...":"Plan my Trip"}</button>
         </form>
         {savedTrips.length>0 && !showSavedTrips &&(
           <button
